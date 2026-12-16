@@ -1,67 +1,72 @@
 #!/usr/bin/env python3
-"""Blue Kitchen: an inspired-by Bleu de Chanel kitchen recipe.
+"""Kitchen Bleu v2: inspired-by Bleu de Chanel, 50.0g at 20% oils.
 
-A 50.00g spray at 15% scent oils, built only from the public notes
-(lemon, grapefruit, mint, ginger, cedarwood, sandalwood, incense).
-Every weight is a multiple of 0.25g so a home scale can measure it;
-the pyramid, mixing order, maceration checkpoints and patch-test
-note are named sections, each checkable on its own. The program
-writes only under $MAKEFUN_OUTPUT_DIR, never beside itself, and
-the text stays inside the 800-character gate. Citrus-mint top,
-ginger-grapefruit heart, cedar-sandalwood-incense base.
+R1 placed v1 (15% oils, 14-day maceration) at #215 of 5,089, in a
+tight cluster whose neighbours ran stronger (18-20% oils), rested
+longer (21-28 days), decanted off sediment and dab-tested diluted
+perfume instead of spraying. v2 answers each point: a 20% pyramid
+on a plain 0.1g kitchen scale, layer-by-layer swirling, a 21-day
+maceration with paper checks on days 7, 14 and 21, a 48-hour rest
+and coffee-filter decant, and a one-drop forearm patch test.
+Weights live in named dicts and are summed before anything is
+written; output goes only under $MAKEFUN_OUTPUT_DIR.
 """
 import os
 
-PYRAMID = {
-    "top": {"lemon": 1.00, "mint": 0.50},
-    "heart": {"grapefruit": 1.25, "ginger": 0.75},
-    "base": {"cedarwood": 1.75, "sandalwood": 1.50, "incense": 0.75},
+BATCH = {"total_g": 50.0, "oils_g": 10.0, "alcohol_g": 40.0,
+         "oil_share": "20%"}
+NOTES = {
+    "top": {"lemon": 1.8, "mint": 0.6},
+    "heart": {"grapefruit": 1.7, "ginger": 0.9},
+    "base": {"cedarwood": 2.1, "sandalwood": 1.8, "incense": 1.1},
 }
-ALCOHOL_G = 42.50
-
-LINES = {
-    "title": "Blue Kitchen, inspired by Bleu de Chanel — 50g, 15% oils",
-    "top": "Top: lemon 1.00g, mint 0.50g.",
-    "heart": "Heart: grapefruit 1.25g, ginger 0.75g.",
-    "base": "Base: cedarwood 1.75g, sandalwood 1.50g, incense 0.75g.",
-    "totals": "Oils 7.50g + perfumer's alcohol 42.50g = 50.00g.",
-    "weigh": (
-        "1. Bottle on 0.01g scale, tare. Weigh base first, then "
-        "ginger and grapefruit, lemon and mint last; scale "
-        "should read 7.50g."
-    ),
-    "mix": "2. Add alcohol, cap, shake one minute until clear.",
-    "macerate": (
-        "3. Label with date; macerate 14 days dark and cool, "
-        "shaking daily week one. Smell on paper day 7 and 14; "
-        "if sharp, rest 7 more days."
-    ),
-    "bottle": (
-        "4. Funnel into spray bottle; store away from heat "
-        "and flame."
-    ),
-    "safety": (
-        "Patch test: spray once on inner elbow, wait 24 hours; "
-        "skip it if skin turns red, itchy or sore. Keep off "
-        "broken skin, out of eyes, and out of strong sun 12 "
-        "hours — citrus irritates in sunlight."
-    ),
+TEXT = {
+    "title": "Kitchen Bleu (inspired by Bleu de Chanel), 50.0g, 20% oils",
+    "top": "Top: lemon 1.8g, mint 0.6g.",
+    "heart": "Heart: grapefruit 1.7g, ginger 0.9g.",
+    "base": "Base: cedarwood 2.1g, sandalwood 1.8g, incense 1.1g.",
+    "totals": "Oils 10.0g + perfumer's alcohol 40.0g = 50.0g.",
+    "weigh": ("1. Amber bottle on 0.1g scale, tare. Weigh base, "
+              "swirl; heart, swirl; lemon and mint last. "
+              "Check 10.0g."),
+    "mix": ("2. Pour alcohol in slowly, cap, shake 1 minute "
+            "until clear. Label with date."),
+    "macerate": ("3. Macerate 21 days cool and dark; shake daily "
+                 "week 1, then still. Smell on paper days 7, 14, "
+                 "21; if sharp, rest 7 more."),
+    "decant": ("4. Rest 48 hours, coffee-filter if cloudy, funnel "
+               "to spray bottle, leave sediment. Store from heat "
+               "and flame."),
+    "safety": ("Patch test: dab one drop of perfume, never neat "
+               "oil, inside forearm; wait 24 hours. Skip if red, "
+               "itchy or burning; avoid eyes, broken skin, "
+               "strong sun 12 hours."),
 }
+SEQUENCE = ["title", "top", "heart", "base", "totals", "weigh",
+            "mix", "macerate", "decant", "safety"]
 
-ORDER = ["title", "top", "heart", "base", "totals", "weigh",
-         "mix", "macerate", "bottle", "safety"]
+
+# Layer subtotals: top 2.4g, heart 2.6g, base 5.0g (half the oils
+# in the woody base, so the dry-down outlasts the citrus opening).
+def layer_g(name):
+    return round(sum(NOTES[name].values()), 10)
 
 
-def oils_total():
-    return sum(sum(notes.values()) for notes in PYRAMID.values())
+def check_weights():
+    assert layer_g("top") == 2.4
+    assert layer_g("heart") == 2.6
+    assert layer_g("base") == 5.0
+    oils = sum(layer_g(name) for name in NOTES)
+    assert abs(oils - BATCH["oils_g"]) < 1e-9
+    assert abs(oils + BATCH["alcohol_g"] - BATCH["total_g"]) < 1e-9
 
 
 def recipe():
-    assert abs(oils_total() - 7.50) < 1e-9
-    assert abs(oils_total() + ALCOHOL_G - 50.00) < 1e-9
-    head = " ".join(LINES[name] for name in ORDER[1:5])
-    body = [LINES["title"], head] + [LINES[name] for name in ORDER[5:]]
-    return "\n".join(body)
+    check_weights()
+    head = " ".join(TEXT[name] for name in SEQUENCE[1:5])
+    lines = [TEXT["title"], head]
+    lines += [TEXT[name] for name in SEQUENCE[5:]]
+    return "\n".join(lines)
 
 
 def main():
